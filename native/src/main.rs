@@ -1,5 +1,5 @@
 mod backend;
-use backend::{BackendProcess, spawn_backend};
+use backend::{BackendProcess, spawn_backend, stop_managed_child};
 use tauri::{Emitter, Manager};
 
 #[tauri::command]
@@ -24,6 +24,11 @@ fn main() {
             });
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error building tauri application")
+        .run(|app, event| {
+            if let tauri::RunEvent::Exit | tauri::RunEvent::ExitRequested { .. } = event {
+                stop_managed_child(app.state::<BackendProcess>().inner());
+            }
+        });
 }
